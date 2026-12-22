@@ -1,1 +1,0 @@
-["arjuna", "command", "\u092d\u0947\u0924\u094d\u0938\u094d\u092f\u093e\u092e\u093f \u0935\u094d\u092f\u0942\u0939\u092e\u094d!", "te-IN-MohanNeural", 2, -10]

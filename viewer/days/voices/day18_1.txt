@@ -1,1 +1,0 @@
-["bhima", "fury", "\u0938\u094d\u092e\u0930 \u0926\u094d\u092f\u0942\u0924\u0938\u092d\u093e\u092e\u094d!", "te-IN-MohanNeural", -38, -6]

@@ -1,1 +1,0 @@
-["krishna", "command", "\u0915\u094d\u0935 \u0924\u0947 \u0927\u0930\u094d\u092e\u0938\u094d\u0924\u0926\u093e \u0917\u0924\u0903?", "kn-IN-GaganNeural", -8, -18]

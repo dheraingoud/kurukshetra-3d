@@ -1,1 +1,0 @@
-["arjuna", "grief", "\u0928 \u092f\u094b\u0924\u094d\u0938\u094d\u092f\u0947, \u0917\u094b\u0935\u093f\u0928\u094d\u0926\u0964", "te-IN-MohanNeural", 2, -10]

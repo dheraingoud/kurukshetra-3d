@@ -3,10 +3,10 @@
 export const LINES = {
   1: [
     { who: "arjuna", tone: "grief", say: "न योत्स्ये, गोविन्द।", text: "I will not fight, Govinda." },
-    { who: "krishna", tone: "calm", say: "क्लैब्यं मा स्म गमः पार्थ।", text: "Do not yield to weakness, Partha." },
+    { who: "krishna", tone: "calm", say: "क्लैब्यं मा स्म गमः, पार्थ।", text: "Do not yield to weakness, Partha." },
     { who: "krishna", tone: "calm", say: "कर्मण्येवाधिकारस्ते, मा फलेषु कदाचन।", text: "Your right is to the deed alone, never to its fruits." },
     { who: "krishna", tone: "awe", say: "पश्य मे पार्थ रूपाणि, शतशोऽथ सहस्रशः।", text: "Behold my forms, Partha, by hundreds and by thousands." },
-    { who: "krishna", tone: "awe", say: "कालोऽस्मि लोकक्षयकृत् प्रवृद्धः।", text: "I am Time, grown vast, the ender of worlds." },
+    { who: "krishna", tone: "awe", say: "कालोऽस्मि, लोकक्षयकृत् प्रवृद्धः।", text: "I am Time, grown vast, the ender of worlds." },
     { who: "arjuna", tone: "vow", say: "करिष्ये वचनं तव।", text: "I will do as you say." },
   ],
   2: [
@@ -14,7 +14,7 @@ export const LINES = {
     { who: "bhishma", tone: "command", say: "एहि वत्स, दर्शय ते पराक्रमम्।", text: "Come, child. Show me your valour." },
   ],
   3: [
-    { who: "krishna", tone: "fury", say: "अद्य भीष्मं हनिष्यामि।", text: "Today I will strike Bhishma down." },
+    { who: "krishna", tone: "fury", say: "अद्य, भीष्मं हनिष्यामि।", text: "Today I will strike Bhishma down." },
     { who: "bhishma", tone: "awe", say: "एह्येहि देवेश जगन्निवास, नमोऽस्तु ते।", text: "Come, Lord of gods, home of the world. I bow to you." },
   ],
   4: [
@@ -33,16 +33,16 @@ export const LINES = {
     { who: "arjuna", tone: "command", say: "भेत्स्यामि व्यूहम्!", text: "I will break it!" },
   ],
   8: [
-    { who: "bhishma", tone: "command", say: "न मे कश्चित् समो युद्धे।", text: "In battle I have no equal." },
+    { who: "bhishma", tone: "command", say: "न मे कश्चित्, समो युद्धे।", text: "In battle I have no equal." },
   ],
   9: [
-    { who: "krishna", tone: "fury", say: "अहमेव भीष्मं हन्मि!", text: "I myself will slay Bhishma!" },
-    { who: "arjuna", tone: "grief", say: "मा केशव, प्रतिज्ञां स्मर!", text: "No, Keshava! Remember your vow!" },
-    { who: "bhishma", tone: "calm", say: "धन्योऽस्मि, गोविन्द।", text: "I am blessed, Govinda." },
+    { who: "arjuna", tone: "grief", say: "बाल्ये तवाङ्के क्रीडितोऽहम्। कथं त्वां हन्याम्?", text: "As a child I played in your lap. How could I ever kill you?" },
+    { who: "bhishma", tone: "calm", say: "शिखण्डिनं पुरस्कृत्य, मां जहि, पार्थ।", text: "Place Shikhandi before you, Partha. Then strike me down." },
+    { who: "bhishma", tone: "whisper", say: "विजयी भव।", text: "Be victorious." },
   ],
   10: [
     { who: "arjuna", tone: "grief", say: "पितामह, क्षमस्व माम्।", text: "Grandsire, forgive me." },
-    { who: "bhishma", tone: "whisper", say: "उत्तरायणं प्रतीक्षे।", text: "I shall wait for the sun to turn north." },
+    { who: "bhishma", tone: "whisper", say: "उत्तरायणं, प्रतीक्षे।", text: "I shall wait for the sun to turn north." },
   ],
   11: [
     { who: "drona", tone: "command", say: "अहं सेनापतिः। युध्यध्वम्!", text: "I command this army. Fight!" },
@@ -55,7 +55,7 @@ export const LINES = {
     { who: "abhimanyu", tone: "vow", say: "एकोऽहं, तथापि न बिभेमि।", text: "I am alone, and still I am not afraid." },
   ],
   14: [
-    { who: "arjuna", tone: "vow", say: "सूर्यास्तात् पूर्वं जयद्रथं हनिष्यामि।", text: "Before the sun sets, Jayadratha will fall." },
+    { who: "arjuna", tone: "vow", say: "सूर्यास्तात् पूर्वं, जयद्रथं हनिष्यामि।", text: "Before the sun sets, Jayadratha will fall." },
     { who: "krishna", tone: "command", say: "पश्य पार्थ, सूर्यः प्रकाशते!", text: "Look, Partha! The sun still shines!" },
   ],
   15: [
@@ -64,7 +64,7 @@ export const LINES = {
     { who: "ashwatthama", tone: "fury", say: "नारायणास्त्रं विमुञ्चामि!", text: "I loose the weapon of Narayana!" },
   ],
   16: [
-    { who: "karna", tone: "vow", say: "मित्रार्थे प्राणानपि त्यजामि।", text: "For my friend I will give even my life." },
+    { who: "karna", tone: "vow", say: "मित्रार्थे, प्राणानपि त्यजामि।", text: "For my friend I will give even my life." },
   ],
   17: [
     { who: "karna", tone: "grief", say: "क्षणं तिष्ठ, धर्मं स्मर।", text: "Wait one moment. Remember dharma." },
