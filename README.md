@@ -37,6 +37,10 @@ Then open http://localhost:5180. Add `/#7` to the address to start at day 7. Spa
 
 Import the repository in Vercel and deploy. `vercel.json` already holds the build settings, and no environment variables are needed.
 
+## Licence
+
+Released under the [MIT License](LICENSE).
+
 ---
 
 This project was made for testing Claude Opus 5.6.
