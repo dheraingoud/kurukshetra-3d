@@ -19,7 +19,7 @@ export default {
     const car = await stage.chariot({ owner: "bhishma" }), bhishma = (await stage.hero("bhishma", { parent: car.archer, clip: "ride" })).element("water");
     const wave = [];
     for (const [owner, points] of [["abhimanyu", [[29, 5], [20, 3], [12, 1.5], [5, 5], [5, 13], [14, 17], [23, 17]]], ["pandava", [[32, 10], [23, 9], [14, 8], [9, 13], [13, 20], [22, 22]]], ["pandava", [[31, 0], [22, -3], [14.5, -8], [13, -16], [20, -21], [27, -22]]]]) {
-      const one = { car: await stage.chariot({ owner }), path: glide(THREE, points, 11, 12), dust: stage.puffs({ kind: "dust", at: [0, 0.2, 0], spread: [0.8, 0.1, 0.8], rate: 0, size: 1.7, alpha: 0.18 }) };
+      const one = { car: await stage.chariot({ owner, turn: Math.atan2(points[1][0] - points[0][0], points[1][1] - points[0][1]) }), path: glide(THREE, points, 11, 12), dust: stage.puffs({ kind: "dust", at: [0, 0.2, 0], spread: [0.8, 0.1, 0.8], rate: 0, size: 1.7, alpha: 0.18 }) };
       if (owner === "pandava") {
         one.guard = soldiers.crowd([{ x: 0, z: 0, dye: "#23508f" }]);
         one.car.archer.add(one.guard.root);
@@ -108,7 +108,7 @@ export default {
       { t: 2.35, move: "over", join: "cut", on: bhishma, to: target, side: [0.44, 0.36], reach: [1.35, 1.1], fov: [50, 42] },
       { t: FIRST + 0.1, move: "arrow", join: "cut", on: herald },
       { t: FIRST + 0.74, move: "path", join: "cut", from: [[25.6, 1.1, 0.4], [26.6, 1.4, 1.4]], look: [[29, 1.2, -5.5], [28.6, 1.2, -6]], fov: 54, hand: 0.8 },
-      { t: 5.1, move: "hooves", join: "whip", on: car, offset: [[2.6, -1.4], [0.5, 0.7], [9.2, 7.8]] },
+      { t: 5.1, move: "hooves", join: "cut", on: car, offset: [[2.6, -1.4], [0.5, 0.7], [9.2, 7.8]] },
       { t: 6.7, move: "push", join: "cut", on: bhishma, high: 1.55, angle: [-0.95, -0.72], reach: [3.2, 2.2], rise: 0.02, ease: "out", fov: 31, hand: 0.12 },
       { t: 12, move: "hooves", join: "cut", on: wave[0].car, offset: [[3.2, 2.2], [0.5, 0.7], [9.4, 7.8]], fov: 60 },
       { t: 13.2, move: "over", join: "whip", on: prince, to: bhishma, side: [0.46, 0.38], reach: [1.7, 1.4], rise: 0.3, fov: [48, 40], hand: 0.5 },

@@ -19,7 +19,7 @@ export default {
     const beside = (x, z, late) => (t) => lane(t - late).add(vec(x, 0, z));
     const cars = [["drona", lane], ["karna", beside(-5.5, -7, 0.35)], ["duryodhana", beside(-9, 5.6, 0.6)]].map(([owner, path]) => ({ owner, path }));
     for (const one of cars) {
-      one.car = await stage.chariot({ owner: one.owner });
+      one.car = await stage.chariot({ owner: one.owner, turn: 1.52 });
       one.man = await stage.hero(one.owner, { parent: one.car.archer, clip: "stand" });
       one.poser = createPoser(THREE, one.man, one.man.root);
       one.wake = stage.puffs({ kind: "dust", at: [0, 0.2, 0], spread: [0.9, 0.1, 0.9], rate: 0, size: 1.8, alpha: 0.16 });
@@ -29,7 +29,7 @@ export default {
     karna.element("fire").feel("resolve");
     king.feel("joy", 0.5);
     king.root.add(mace);
-    const rival = await stage.chariot({ owner: "arjuna", driver: "krishna" }), arjuna = (await stage.hero("arjuna", { parent: rival.archer, clip: "ride" })).element("lightning").feel("resolve");
+    const rival = await stage.chariot({ owner: "arjuna", driver: "krishna", turn: -2.09 }), arjuna = (await stage.hero("arjuna", { parent: rival.archer, clip: "ride" })).element("lightning").feel("resolve");
 
     const banners = [[-14, 1.5, 6.4, "#9c1f1a"], [9, -9.5, 6.2, "#c77a1c"], [-3, -12.5, 7, "#9c1f1a"], [3.4, -12, 7.2, "#7c1c3c"], [-11, -13, 6.6, "#7c1c3c"], [13, -12.5, 6.6, "#9c1f1a"], [-8.6, 9.6, 4.8, "#c77a1c"]].map(([x, z, height, color]) => {
       const banner = createBanner(THREE, { cloth: color, height });
@@ -120,7 +120,7 @@ export default {
     stage.shots([
       { t: 0, move: "crane", on: drona, high: 2.2, world: true, angle: [0.95, 0.75], reach: [13, 6.4], rise: [3.4, 0.2], ease: "out", fov: 44, hand: 0.2 },
       { t: 2.4, move: "path", on: throne, from: [[0.2, 0.7, 4.4], [0.4, 1.7, 3.7], [0.7, 2.6, 3.2]], look: [[-0.2, 1.2, 0], [-0.2, 2, 0], [-0.2, 2.6, 0]], ease: "soft", fov: 42, hand: 0.15 },
-      { t: 4.3, move: "push", on: drona, high: 1.5, angle: [0.2, 0.05], reach: [3, 2.3], rise: 0, fov: 32, hand: 0.12 },
+      { t: 4.3, move: "push", on: drona, high: 1.5, angle: [0.46, 0.34], reach: [3, 2.3], rise: 0, fov: 32, hand: 0.12 },
       { t: 8.9, move: "track", on: throne, offset: [[-5.4, -5], [1.1, 1.5], [6.4, 4]], look: [0, 1.9, 0.8], fov: 50, hand: 0.5 },
       { t: 10.1, move: "hooves", join: "whip", on: rival, offset: [[2, -1.6], [0.5, 0.7], [9, 7.6]] },
       { t: 11, move: "over", join: "cut", on: drona, to: rival, side: [0.75, 0.6], reach: [2, 1.6], fov: [44, 38] },

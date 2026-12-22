@@ -56,7 +56,7 @@ function blast(renderer) {
     vertexShader: "varying vec2 vAt; void main() { vAt = uv * 2.0 - 1.0; vec4 p = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); p.xy += position.xy * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * p; }",
     fragmentShader: "uniform vec3 uHot, uSpark; uniform float uAge; varying vec2 vAt; void main() { float r = length(vAt), a = atan(vAt.y, vAt.x), rays = 0.6 + 0.4 * sin(a * 7.0 + 1.3) * sin(a * 11.0); float glow = exp(-r * r * 26.0) * 1.4 + exp(-r * 4.2) * rays * (1.0 - r); gl_FragColor = vec4(mix(uSpark, uHot, exp(-r * 5.0)) * 1.3, max(glow, 0.0) * smoothstep(0.32, 0.0, uAge) * step(r, 1.0)); \n#include <colorspace_fragment>\n }",
   }));
-  const clods = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.06, 0), new THREE.MeshStandardMaterial({ color: "#6a4c30", roughness: 1 }), CLODS);
+  const clods = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.03, 0), new THREE.MeshStandardMaterial({ color: "#6a4c30", roughness: 1 }), CLODS);
   clods.castShadow = true;
   [ring, flash, clods].forEach((o) => (o.frustumCulled = false));
   dust.onBeforeRender = (_, __, camera) => (uniforms.uView.value = renderer.domElement.height * camera.projectionMatrix.elements[5] * 0.5);

@@ -19,7 +19,7 @@ export default {
     stage.mood("morning", dawn);
     const path = glide(THREE, [[27, -22], [27.5, -8], [27.5, 5], [23.5, 15], [16.5, 15.5], [11.6, 6.6], [9, 1.7]], 12.5, 2.4);
     const wound = Math.atan2(10.6, 19), mark = heart.clone().add(vec(Math.sin(wound) * 20.6, 0.7, Math.cos(wound) * 20.6));
-    const car = await stage.chariot({ owner: "arjuna", driver: "krishna" }), arjuna = (await stage.hero("arjuna", { parent: car.archer, clip: "ride" })).element("lightning");
+    const car = await stage.chariot({ owner: "arjuna", driver: "krishna", turn: 0.04 }), arjuna = (await stage.hero("arjuna", { parent: car.archer, clip: "ride" })).element("lightning");
     const lord = await stage.chariot({ owner: "bhishma", x: -0.4, z: heart.z - 1.6, turn: 0.35 }), bhishma = (await stage.hero("bhishma", { parent: lord.archer, clip: "ride" })).element("water");
 
     const formation = new THREE.Group();

@@ -140,7 +140,8 @@ export async function createWorld(renderer) {
     THREE, scene, camera, renderer, view, applyLight, mixLight,
     shake: (amount) => (shakes.now = Math.max(shakes.now, amount)),
     soldiers, weather,
-    render(dt) { sky.material.uniforms.uTime.value += dt; soldiers.tick(dt); blasts.update(dt); weather.update(dt); renderer.render(scene, camera); },
+    advance(dt) { sky.material.uniforms.uTime.value += dt; soldiers.tick(dt); blasts.update(dt); weather.update(dt); },
+    render() { renderer.render(scene, camera); },
     station,
   };
 
@@ -218,7 +219,7 @@ export async function createWorld(renderer) {
 
     async hero(name, { x = 0, y = 0, z = 0, turn = 0, clip = null, parent = root } = {}) {
       const source = await load(name), body = shaded(clone(source.scene)), mixer = new THREE.AnimationMixer(body);
-      const actions = Object.fromEntries(source.animations.map((c) => [c.name, mixer.clipAction(c)])), bends = new Map(), bones = {};
+      const actions = Object.fromEntries(source.animations.map((c) => [c.name, mixer.clipAction(c)])), bends = new Map(), unbent = new Map(), bones = {};
       body.traverse((o) => o.isBone && (bones[o.name.replace(/_\d+$/, "")] ??= o));
       body.position.set(x, y, z);
       body.rotation.y = turn;
@@ -249,6 +250,8 @@ export async function createWorld(renderer) {
         speak: (level) => (said = level),
         feel: (kind, strength) => (face.feel(kind, strength), hero),
         update(dt) {
+          for (const [bone, rest] of unbent) bone.quaternion.copy(rest);
+          unbent.clear();
           mixer.update(dt);
           talk += (said - talk) * (1 - Math.exp(-dt * 26));
           nod += ((said > 0.02 ? 1 : 0) - nod) * (1 - Math.exp(-dt * 4));
@@ -265,6 +268,7 @@ export async function createWorld(renderer) {
             body.getWorldQuaternion(r);
             for (const [name, angles] of bends) {
               const bone = bones[name];
+              unbent.set(bone, bone.quaternion.clone());
               q.setFromEuler(e.set(...angles)).premultiply(r).multiply(p.copy(r).invert());
               bone.parent.getWorldQuaternion(p);
               bone.quaternion.premultiply(p).premultiply(q).premultiply(p.invert());

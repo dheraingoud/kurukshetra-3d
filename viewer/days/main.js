@@ -66,6 +66,7 @@ async function go(day) {
 function arrive(part) {
   Object.assign(show, { here: part, day: part.day, seconds: 0, ahead: null, flight: 0 });
   history.replaceState(null, "", `#${part.day}`);
+  $("speech").classList.remove("on");
   title(part);
   const next = days[days.indexOf(part.day) + 1];
   if (next) {
@@ -157,12 +158,13 @@ function tick(dt, draw = true) {
   }
   field.calm = !!here.scene.calm;
   field.update(dt);
-  if (draw) world.render(dt);
+  world.advance(dt);
+  if (draw) world.render();
 }
 
 function seek(seconds) {
   while (show.seconds < seconds && show.here.seconds < show.here.length) tick(Math.min(1 / 30, seconds - show.seconds + 1e-4), false);
-  world.render(0.001);
+  world.render();
 }
 
 function resize() {
