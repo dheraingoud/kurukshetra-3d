@@ -1,4 +1,4 @@
-# Swaps Arjuna's old head for the Hunyuan one built by shared/head_build.py and binds it to his skeleton.
+# Swaps Arjuna's old head for the sculpted one built by shared/head_build.py and binds it to his skeleton.
 # Run inside Blender after rig.py, animate.py and head_build.py, with ROOT and SHARED set.
 import bmesh
 import bpy

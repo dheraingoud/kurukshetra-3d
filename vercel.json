@@ -5,7 +5,7 @@
   "buildCommand": "npm run build --prefix viewer",
   "outputDirectory": "viewer/dist",
   "cleanUrls": true,
-  "rewrites": [{ "source": "/", "destination": "/days" }],
+  "redirects": [{ "source": "/days", "destination": "/", "permanent": true }],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31556952, immutable" }] },
     { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }] }
