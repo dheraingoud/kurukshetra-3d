@@ -6,7 +6,7 @@ import table from "./voices/loudness.json";
 const RATE = 25;
 const USUAL = { mouth: 0.0564, aside: 0.0005, eye: 0.0357, lid: [0.1268, 0.1388], brow: 0.1515 };
 const MAPS = {
-  krishna: { mouth: 0.086, aside: 0.0128, eye: 0.0385, lid: [0.1436, 0.1584], brow: 0.176 },
+  krishna: { mouth: 0.0945, aside: 0.0128, eye: 0.0385, lid: [0.1436, 0.1584], brow: 0.176 },
   bhishma: { mouth: 0.0605, aside: 0, eye: 0.0388, lid: [0.1365, 0.1485], brow: 0.1605 },
 };
 const FEELINGS = {

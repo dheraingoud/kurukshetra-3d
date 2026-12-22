@@ -153,6 +153,7 @@ export default {
         sparks.burst(spot, 190 * force, 3.4 * force);
         flash.position.copy(spot).z += 0.25;
         blaze.position.copy(spot).z += 0.5;
+        stage.sound("clang", spot, 1.4);
         stage.blast({ at: spot.toArray(), size: 1.5, kind: "dust" });
         shine = force;
       }

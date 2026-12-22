@@ -1,5 +1,7 @@
 // Action-film camera: a shot list of named moves, joined by glide, whip pan or cut, that follow live heroes and chariots. See SHOTLIST.md.
 // createShots(THREE, stage) -> { set(list), at(seconds, end), arrow({ from, to, start, seconds, kind }) }; places are stage-local, subjects are heroes, chariots or points.
+import { createWake } from "../arrow_fx.js";
+
 const JOIN = { glide: 0.95, whip: 0.32, cut: 0 };
 const GLOW = { lightning: "#5aa8ff", water: "#6fd0ff", fire: "#ff7a1c", astra: "#ffd25e", green: "#7dff6a", plain: "#fff0cf" };
 
@@ -89,15 +91,16 @@ export function createShots(THREE, stage) {
         vertexShader: "varying vec2 vAt; void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
         fragmentShader: "uniform vec3 uInk; uniform float uTime; varying vec2 vAt; void main() { float mid = abs(vAt.x - 0.5) * 2.0, along = vAt.y, wave = 0.65 + 0.35 * sin(along * 26.0 + uTime * 34.0 + mid * 4.0); float glow = (exp(-mid * mid * 9.0) * wave + exp(-mid * mid * 90.0)) * pow(along, 1.7); gl_FragColor = vec4(mix(uInk, vec3(1.0), exp(-mid * mid * 60.0) * 0.7), glow * 0.8); \n#include <colorspace_fragment>\n }",
       })));
-      body.add(...wakes);
+      if (kind === "plain") body.add(...wakes);
+      const wake = kind !== "plain" && createWake(stage.root, kind), tail = v(), tip = v(), origin = v();
       body.traverse((o) => (o.frustumCulled = false));
       body.visible = false;
       stage.root.add(body);
-      let a = null, b = null;
+      let a = null, b = null, sent = false, landed = false;
       const flight = {
         way: v(0, 0, 1), place: v(),
         point(now) {
-          if (!a || now < start) a = spot(from);
+          if (!a || now < start) a = from.bones?.hand_L ? stage.local(from.bones.hand_L.getWorldPosition(v())) : spot(from);
           b = spot(to);
           const k = clamp((now - start) / seconds, 0, 1);
           flight.way.copy(b).sub(a).add(v(0, arc * 4 * (1 - 2 * k), 0)).normalize();
@@ -107,8 +110,17 @@ export function createShots(THREE, stage) {
       stage.each((dt, now) => {
         body.visible = now >= start && now < start + seconds;
         body.position.copy(flight.point(now));
+        if (body.visible && !sent) sent = true, stage.sound("whoosh", body.position, 1.2);
+        if (now >= start + seconds && sent && !landed) landed = true, stage.sound("thunk", body.position, 1.2);
         body.lookAt(stage.root.localToWorld(body.position.clone().add(flight.way)));
+        body.updateMatrixWorld(true);
         body.children.slice(0, 5).forEach((o) => (o.rotation.z += dt * 14));
+        if (wake) {
+          stage.root.localToWorld(origin.copy(a));
+          body.localToWorld(tail.set(0, 0, -0.4));
+          body.localToWorld(tip.set(0, 0, 0.5));
+          wake(dt, origin, tail, tip, body.visible);
+        }
         wakes.forEach((w) => { w.material.uniforms.uTime.value = now; w.scale.z = Math.min(2.2, 0.2 + Math.max(0, now - start) * 9); });
       });
       arrows.push(flight);

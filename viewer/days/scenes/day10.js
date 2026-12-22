@@ -13,7 +13,7 @@ export default {
   mood: "sunset",
   length: 27,
   calm: true,
-  cues: [3.7, 16.8],
+  cues: [3.45, 16.8],
   frames: [null, null],
   async build(stage) {
     const { THREE, root } = stage, vec = (...a) => new THREE.Vector3(...a);

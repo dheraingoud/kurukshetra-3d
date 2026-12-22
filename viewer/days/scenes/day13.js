@@ -23,7 +23,7 @@ export default {
   line: "He knew the way in. Sixteen years old, and the ring has closed behind him.",
   mood: "dust",
   length: 25.5,
-  cues: [14.9],
+  cues: [13.9],
   async build(stage) {
     const { THREE, root } = stage, vec = (a) => new THREE.Vector3(...a), up = vec([0, 1, 0]);
     stage.mood("dust", GREY);
@@ -108,6 +108,7 @@ export default {
         if (!f.hit) {
           f.hit = goal;
           if (i % 3 === 0) {
+            stage.sound("thunk", goal, 1.2);
             sparks.burst(goal, 34, 2.1, [face.x, 0.6, face.z]);
             flash.position.copy(goal).addScaledVector(face, 0.1);
             shine = 0.5;

@@ -5,7 +5,7 @@ import { lengthOf, loudness } from "../speech.js";
 import { createChakra, hangShawl } from "./day03.js";
 
 const SIZE = 17, HOME = [0.5, -30];
-const SPOKEN = 28.6;
+const SPOKEN = 28.7;
 const KNEEL = { sink: 0.46, back: -0.5, heel: 0.95 }, FACE = [-0.09, 1.16, 0.4], KNEE = [0.2, 0.98, 0.46];
 const DECK = [
   { t: 0, sink: 0.03, back: -0.12, heel: 0, bow: 0.12, head: 0.3, turn: 0, R: [-0.24, 1.0, 0.24], L: [0.26, 1.0, 0.24], up: 0, arms: 0 },
@@ -272,8 +272,8 @@ export default {
   mood: "morning",
   length: 47,
   calm: true,
-  cues: [2.4, 7.2, 12, 18.8, SPOKEN, 41.8],
-  frames: [{ size: "bust", side: -0.55 }, { size: "bust" }, { size: "face" }, null, null, { size: "bust", side: -0.5 }],
+  cues: [1.8, 7, 12.4, 18.9, SPOKEN, 41.8],
+  frames: [{ size: "bust", side: 1 }, { size: "bust" }, { size: "face", side: 0.7 }, null, null, { size: "bust", side: 0.7 }],
   async build(stage) {
     const { THREE, root } = stage, { smoothstep } = THREE.MathUtils, v = (...a) => new THREE.Vector3(...a);
     stage.mood("morning", DAWN);

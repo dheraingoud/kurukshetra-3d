@@ -307,7 +307,7 @@ export function oval(THREE, [x, z], half, radius) {
 }
 
 export function createShots(stage, count, color, look = {}) {
-  const { THREE } = stage, volley = createVolley(THREE, count), streaks = createStreaks(THREE, count, color, look), flights = Array.from({ length: count }, () => ({ age: 9, long: 1 })), up = new THREE.Vector3(0, 1, 0);
+  const { THREE } = stage, volley = createVolley(THREE, count), streaks = createStreaks(THREE, count, color, look), flights = Array.from({ length: count }, () => ({ age: 9, long: 1, sent: true, landed: true })), up = new THREE.Vector3(0, 1, 0);
   stage.root.add(volley.group, streaks.mesh);
   let next = 0;
   return {
@@ -317,6 +317,8 @@ export function createShots(stage, count, color, look = {}) {
     update(dt) {
       flights.forEach((f, i) => {
         f.age += dt;
+        if (f.age > 0 && !f.sent) f.sent = true, stage.sound("whoosh", f.from, 0.9);
+        if (f.age > f.long && f.sent && !f.landed) f.landed = true, stage.sound("thunk", f.to, 0.8);
         const k = f.age / f.long, spot = (n) => f.from.clone().lerp(f.to, n).addScaledVector(up, f.high * 4 * n * (1 - n));
         if (k >= 1 && f.blast) {
           stage.blast({ at: f.to.toArray(), ...f.blast });

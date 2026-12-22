@@ -12,12 +12,14 @@ import { createBlasts } from "./blast.js";
 import { loadSoldiers, ranks } from "./crowd.js";
 import { LIVERIES, dressChariot, dressHorse } from "./liveries.js";
 import { createPuffs } from "./puffs.js";
+import { quality, small } from "./device.js";
 import { NOISE, createWeather } from "./weather.js";
 import { createShots } from "./shots.js";
 import { addFace } from "./speech.js";
 
 const MODELS = Object.fromEntries(Object.entries(import.meta.glob(["../../models/*/*.glb", "!**/*.raw.glb", "!**/*.tmp.glb", "!**/*_shape.glb", "!**/*_head.glb"], { query: "?url", import: "default", eager: true }))
   .map(([path, url]) => [path.split("/").at(-1).replace(".glb", ""), url]));
+const breathe = () => new Promise((r) => setTimeout(r, 16));
 const SHOTS = { face: [1.75, 25, 0.0], bust: [2.7, 27, 0.16], full: [5.6, 32, 0.55] }, EASE = 1.1;
 const COATS = ["shaibya", "sugriva", "meghapushpa", "balahaka"];
 
@@ -76,7 +78,7 @@ export async function createWorld(renderer) {
   sky.renderOrder = -1;
   const sun = new THREE.DirectionalLight();
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(quality.shadow, quality.shadow);
   sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 70 });
   const fill = new THREE.HemisphereLight("#ffffff", "#7a5232", 0.6);
@@ -89,8 +91,8 @@ export async function createWorld(renderer) {
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = {}, soldiers = await loadSoldiers();
   const load = (name) => (cache[name] ??= loader.loadAsync(MODELS[name]));
-  const shaded = (o) => (o.traverse((m) => m.isMesh && Object.assign(m, { castShadow: true, receiveShadow: true, frustumCulled: !m.isSkinnedMesh })), o);
-  const shakes = { now: 0 }, up = new THREE.Vector3(0, 1, 0), aim = new THREE.Vector3();
+  const shaded = (o) => (o.traverse((m) => m.isMesh && Object.assign(m, { castShadow: !small || !/trim|jewel|reins|feather|hair|hands|bell/i.test(m.name), receiveShadow: true, frustumCulled: !m.isSkinnedMesh })), o);
+  const shakes = { now: 0 }, ray0 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), aim = new THREE.Vector3();
 
   function lightOf(name, changes = {}, yaw = 0) {
     const m = { stars: 0, ...MOODS[name], ...changes };
@@ -116,8 +118,10 @@ export async function createWorld(renderer) {
     ground.material.color.set("#ffffff").lerp(light.low, 0.18).multiplyScalar(1.15);
   }
 
+  const panOf = (spot) => ray0.copy(spot).applyMatrix4(camera.matrixWorldInverse).x / (Math.abs(ray0.z) + Math.abs(ray0.x) + 4);
+
   function view({ position, look, fov, roll = 0, hand: held = 0 }, dt) {
-    const wide = Math.tan(THREE.MathUtils.degToRad(fov / 2)) * Math.max(1, 1.6 / camera.aspect);
+    const tall = Math.min(1.6 / camera.aspect, THREE.MathUtils.lerp(1.35, 2.05, THREE.MathUtils.smoothstep(fov, 28, 52))), wide = Math.tan(THREE.MathUtils.degToRad(fov / 2)) * Math.max(1, tall);
     camera.fov = THREE.MathUtils.radToDeg(Math.atan(wide)) * 2 + shakes.now * 3;
     camera.updateProjectionMatrix();
     const t = sky.material.uniforms.uTime.value, wave = (a, b) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.7) * 0.4;
@@ -134,15 +138,33 @@ export async function createWorld(renderer) {
     sun.position.copy(sky.material.uniforms.uAt.value).setY(Math.max(0.16, sky.material.uniforms.uAt.value.y)).multiplyScalar(34).add(aim);
   }
 
-  const blasts = createBlasts({ scene, renderer }), sight = new THREE.Raycaster();
+  const glows = new Set(), lamps = Array.from({ length: small ? 2 : 4 }, () => new THREE.PointLight("#ffffff", 0, 10, 1.5)), from = new THREE.Vector3();
+  scene.add(...lamps);
+  const gather = (root) => root.traverse((o) => o.isPointLight && !lamps.includes(o) && (glows.add(o), (o.visible = false)));
+
+  function shine() {
+    const lit = [...glows].filter((l) => l.intensity > 0.001).map((l) => ({ l, power: l.intensity / (1 + from.setFromMatrixPosition(l.matrixWorld).distanceTo(camera.position) / l.distance) })).sort((a, b) => b.power - a.power);
+    lamps.forEach((lamp, i) => {
+      const one = lit[i]?.l;
+      lamp.intensity = one?.intensity ?? 0;
+      if (!one) return;
+      lamp.position.setFromMatrixPosition(one.matrixWorld);
+      lamp.color.copy(one.color);
+      Object.assign(lamp, { distance: one.distance, decay: one.decay });
+    });
+  }
+
+  const blasts = createBlasts({ scene, renderer });
+  gather(scene);
   const world = {
     stop: 0,
     THREE, scene, camera, renderer, view, applyLight, mixLight,
     shake: (amount) => (shakes.now = Math.max(shakes.now, amount)),
     soldiers, weather,
     advance(dt) { sky.material.uniforms.uTime.value += dt; soldiers.tick(dt); blasts.update(dt); weather.update(dt); },
-    render() { renderer.render(scene, camera); },
+    render() { scene.updateMatrixWorld(); shine(); renderer.render(scene, camera); },
     station,
+    warm: () => renderer.compileAsync(scene, camera),
   };
 
   function station({ x = 0, z = 0, turn = 0 } = {}) {
@@ -150,9 +172,10 @@ export async function createWorld(renderer) {
   root.position.set(x, 0, z);
   root.rotation.y = turn;
   root.updateMatrixWorld(true);
+  root.visible = air.visible = false;
   scene.add(root, air);
   const heroes = {}, focuses = [], crowds = [];
-  const slows = [];
+  const slows = [], hidden = [];
   let lens = null, leader = null, jobs = [], shots = [], from = lightOf("morning", {}, turn), to = from, fade = 1, pace = 1;
 
   function along(seconds) {
@@ -164,35 +187,15 @@ export async function createWorld(renderer) {
     return { position: root.localToWorld(p("from").add(ride)), look: root.localToWorld(p("look").add(ride)), fov: THREE.MathUtils.lerp(a.fov, b.fov, THREE.MathUtils.smoothstep(k, 0, 1)) };
   }
 
-  const eyes = new THREE.Vector3(), ahead = new THREE.Vector3(), spin = new THREE.Quaternion(), ray = new THREE.Vector3();
+  const eyes = new THREE.Vector3(), ahead = new THREE.Vector3(), spin = new THREE.Quaternion();
 
-  function portrait(about) {
-    const { hero, size } = about, [reach, fov, drop] = SHOTS[size];
+  function portrait({ hero, size, side = 0.45 }) {
+    const [reach, fov, drop] = SHOTS[size];
     hero.bones.head.getWorldPosition(eyes);
     eyes.y += 0.07;
     hero.root.getWorldQuaternion(spin);
-    ahead.set(0, 0, 1).applyQuaternion(spin).setY(0).normalize();
-    const from = (side, near = about.near ?? 1) => eyes.clone().addScaledVector(ray.copy(ahead).applyAxisAngle(up, side), reach * near).add(new THREE.Vector3(0, size === "full" ? -0.35 : 0.02, 0));
-    if (!about.near) {
-      const solid = [];
-      root.traverse((o) => o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.visible && solid.push(o));
-      const cost = (side, near) => {
-        const at = from(side, near), way = at.clone().sub(eyes), across = way.clone().cross(up).normalize();
-        const walls = [-0.2, 0, 0.2].reduce((sum, k) => {
-          const aim = eyes.clone().addScaledVector(across, k).sub(at);
-          sight.set(at, aim.clone().normalize());
-          sight.far = aim.length() - 0.2;
-          return sum + Math.min(2, sight.intersectObjects(solid, false).length);
-        }, 0);
-        sight.set(at, way.normalize().negate());
-        const people = Object.values(heroes).filter((h) => h !== hero && sight.ray.distanceToPoint(h.bones.chest.getWorldPosition(ray)) < 0.42 && ray.distanceTo(at) < reach).length;
-        return walls + people * 4 + Math.abs(side - (about.side ?? 0.45 * Math.sign(side))) * 0.4 + (1 - near) * 1.2;
-      };
-      const tries = [about.side ?? 0.45, 0.45, -0.45, 0.7, -0.7, 0.2, -0.2, 1, -1].flatMap((s) => [1, 0.75, 0.55].map((near) => [cost(s, near), s, near]));
-      [, about.side, about.near] = tries.sort((a, b) => a[0] - b[0])[0];
-    }
-    const look = eyes.clone().setY(eyes.y - drop);
-    return { position: from(about.side), look, fov: fov / (0.35 + 0.65 * about.near) };
+    ahead.set(0, 0, 1).applyQuaternion(spin).setY(0).normalize().applyAxisAngle(up, side);
+    return { position: eyes.clone().addScaledVector(ahead, reach).add(new THREE.Vector3(0, size === "full" ? -0.35 : 0.02, 0)), look: eyes.clone().setY(eyes.y - drop), fov };
   }
 
   const stage = {
@@ -218,6 +221,7 @@ export async function createWorld(renderer) {
     },
 
     async hero(name, { x = 0, y = 0, z = 0, turn = 0, clip = null, parent = root } = {}) {
+      await breathe();
       const source = await load(name), body = shaded(clone(source.scene)), mixer = new THREE.AnimationMixer(body);
       const actions = Object.fromEntries(source.animations.map((c) => [c.name, mixer.clipAction(c)])), bends = new Map(), unbent = new Map(), bones = {};
       body.traverse((o) => o.isBone && (bones[o.name.replace(/_\d+$/, "")] ??= o));
@@ -246,7 +250,7 @@ export async function createWorld(renderer) {
         show(part, on) { body.traverse((o) => o.isMesh && (o.name.startsWith(part) || o.parent?.name.startsWith(part)) && (o.visible = on)); return hero; },
         hold(bone, thing) { bones[bone].add(thing); return shaded(thing); },
         at: (bone) => root.worldToLocal(bones[bone].getWorldPosition(new THREE.Vector3())),
-        element(kind) { effect = kind === "wind" || kind === "gold" ? createAura(renderer, root, hero, kind) : createArrowEffect(air, body, kind); return hero; },
+        element(kind) { effect = kind === "wind" || kind === "gold" ? createAura(renderer, root, hero, kind) : createArrowEffect(air, body, kind, { flies: false, onLoose: () => stage.sound("twang", hero.at("hand_L")) }); return hero; },
         speak: (level) => (said = level),
         feel: (kind, strength) => (face.feel(kind, strength), hero),
         update(dt) {
@@ -286,7 +290,7 @@ export async function createWorld(renderer) {
     },
 
     async chariot({ owner = "kaurava", x = 0, z = 0, turn = 0, driver = null, horses = LIVERIES[owner].horses } = {}) {
-      const [body, horse] = await Promise.all([load("chariot"), load("horse")]);
+      const [body, horse] = await Promise.all([load("chariot"), load("horse"), breathe()]);
       const car = shaded(clone(body.scene)), mixer = new THREE.AnimationMixer(car), team = [];
       dressChariot(car, owner);
       car.traverse((o) => o.name.startsWith("reins") && (o.visible = false));
@@ -377,7 +381,12 @@ export async function createWorld(renderer) {
       const near = THREE.MathUtils.clamp(1 - spot.distanceTo(camera.position) / 45, 0, 1);
       world.shake(size * 0.8 * near);
       if (size >= 1.2 && near > 0.35) world.stop = 0.05 + 0.03 * size;
-      world.heard?.(size * (0.35 + 0.65 * near), kind);
+      world.heard?.(size * (0.35 + 0.65 * near), kind, panOf(spot));
+    },
+
+    sound(name, at, level = 1) {
+      const spot = root.localToWorld(at.clone());
+      world.hit?.(name, { level: level / (1 + spot.distanceTo(camera.position) / 22), pan: panOf(spot) });
     },
 
     follow(object) {
@@ -418,6 +427,33 @@ export async function createWorld(renderer) {
       return now;
     },
 
+    settle() { gather(root); gather(air); },
+    hide() {
+      for (const g of [root, air]) g.traverse((o) => (o.isMesh || o.isPoints || o.isSprite) && (o.layers.mask = 0, hidden.push(o)));
+      root.visible = air.visible = true;
+    },
+    reveal: (count = hidden.length) => hidden.splice(0, count).forEach((o) => o.layers.set(0)),
+
+    async warm(gently) {
+      const maps = new Set(), kinds = new Map(), waits = [];
+      for (const g of [root, air]) g.traverse((o) => [o.material].flat().forEach((m) => {
+        if (!m) return;
+        Object.values(m).forEach((v) => v?.isTexture && v.image && maps.add(v));
+        kinds.set(`${m.uuid}${!!o.isSkinnedMesh}${!!o.isInstancedMesh}${o.receiveShadow}`, o);
+      }));
+      for (const o of kinds.values()) {
+        const solo = Object.assign(Object.create(o), { traverse: (visit) => visit(o), traverseVisible() {} });
+        const known = renderer.info.programs.length, ready = renderer.compileAsync(solo, camera, scene);
+        if (gently && renderer.info.programs.length > known) await ready.then(breathe);
+        else if (!gently) waits.push(ready);
+      }
+      await Promise.all(waits);
+      for (const map of maps) {
+        renderer.initTexture(map);
+        if (gently) await breathe();
+      }
+    },
+
     step(dt, seconds) {
       fade = Math.min(1, fade + dt * pace);
       for (const job of jobs) job(dt, seconds);
@@ -425,6 +461,7 @@ export async function createWorld(renderer) {
 
     leave() {
       scene.remove(root, air);
+      for (const g of [root, air]) g.traverse((o) => glows.delete(o));
       for (const g of [root, air]) g.traverse((o) => o.isInstancedMesh && o.dispose());
       root.traverse((o) => o.geometry?.attributes.jaw && (o.geometry.dispose(), o.material.dispose()));
       crowds.forEach((c) => c.dispose());

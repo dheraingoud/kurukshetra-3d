@@ -1,6 +1,8 @@
 // The 18 days of Kurukshetra as one film: a single camera flies left and right across one battlefield, from day to day.
-// URL hash #7 starts at day 7. window.show drives it for testing: await show.go(7), show.seek(seconds), show.paused.
+// The title writes itself, then the film starts. URL hash #7 starts at day 7; window.show drives it for testing: await show.go(7), show.seek(seconds), show.paused.
 import * as THREE from "three";
+import { easier, quality, small } from "./device.js";
+import { prepareElephant } from "./elephant.js";
 import { createField } from "./field.js";
 import { LINES } from "./lines.js";
 import { createSound } from "./sound.js";
@@ -14,8 +16,8 @@ const place = (day) => ({ x: day % 2 ? -ASIDE : ASIDE, z: -(day - 1) * GAP, turn
 const $ = (id) => document.getElementById(id);
 const { smoothstep, smootherstep, clamp } = THREE.MathUtils;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+const renderer = new THREE.WebGLRenderer({ antialias: !small, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, quality.sharpest));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
 renderer.shadowMap.enabled = true;
@@ -23,11 +25,15 @@ document.body.prepend(renderer.domElement);
 const world = await createWorld(renderer), field = createField(world, days.map(place)), sound = createSound();
 const show = (window.show = { world, day: 0, seconds: 0, paused: false, here: null, ahead: null, flight: 0, go, seek, tick, sound });
 let ticket = 0;
-world.heard = sound.boom;
+world.heard = (size, kind, pan) => {
+  sound.boom(size, kind, pan);
+  if (size > 1.7) sound.hit("braam", { level: 0.6 });
+};
+world.hit = sound.hit;
 world.weather.onThunder = sound.thunder;
 const voiceOf = (day, i) => `day${String(day).padStart(2, "0")}_${i}`;
 
-async function build(day) {
+async function build(day, gently = false) {
   const scene = Object.create((await files[`./scenes/day${String(day).padStart(2, "0")}.js`]()).default);
   const stage = world.station(place(day));
   stage.mood(scene.mood ?? "morning");
@@ -37,8 +43,10 @@ async function build(day) {
     if (at !== undefined && line.who !== "narrator" && scene.frames?.[i] !== null) stage.focus(line.who, Math.max(0, at - 0.9), at + lengthOf(voiceOf(day, i)) - 0.2, { size: "bust", ...scene.frames?.[i] });
   });
   if (import.meta.env.DEV) inspect(day, scene, stage);
+  stage.settle();
+  stage.hide();
   stage.step(0.001, 0);
-  await renderer.compileAsync(stage.root, world.camera, world.scene);
+  await stage.warm(gently);
   return { day, scene, stage, seconds: 0, spoken: 0, length: scene.length ?? 14 };
 }
 
@@ -56,8 +64,11 @@ async function go(day) {
   await new Promise((r) => setTimeout(r, 500));
   for (const part of [show.here, await show.ahead]) part?.stage.leave();
   Object.assign(show, { here: null, ahead: null, flight: 0 });
+  sound.prepare(day);
   const part = await build(day);
   if (mine !== ticket) return part.stage.leave();
+  part.stage.reveal();
+  await world.warm();
   arrive(part);
   tick(0.001);
   $("veil").classList.remove("on");
@@ -65,13 +76,13 @@ async function go(day) {
 
 function arrive(part) {
   Object.assign(show, { here: part, day: part.day, seconds: 0, ahead: null, flight: 0 });
-  history.replaceState(null, "", `#${part.day}`);
+  sound.prepare(part.day);
   $("speech").classList.remove("on");
-  title(part);
+  if (show.started) title(part);
   const next = days[days.indexOf(part.day) + 1];
   if (next) {
     const mine = ticket;
-    show.ahead = new Promise((r) => setTimeout(r, 1200)).then(() => (mine === ticket ? build(next) : null)).then((p) => (mine === ticket ? (show.next = p) : (p?.stage.leave(), null)));
+    show.ahead = new Promise((r) => setTimeout(r, 1200)).then(() => (mine === ticket ? build(next, true) : null)).then((p) => (mine === ticket ? (show.next = p) : (p?.stage.leave(), null)));
   }
 }
 
@@ -130,6 +141,7 @@ function tick(dt, draw = true) {
   const here = show.here;
   if (!here) return;
   const done = here.seconds >= here.length, next = show.next?.day > here.day ? show.next : null, pace = done && next ? 1 : world.stop > 0 ? 0.05 : here.stage.tempo(here.seconds);
+  if (next && here.seconds > here.length - 3) next.stage.reveal(done ? undefined : 3);
   world.stop -= dt;
   dt *= pace;
   play(here, dt, !done || !next);
@@ -142,6 +154,7 @@ function tick(dt, draw = true) {
     world.view(fly(here, next, t), dt);
     $("words").classList.toggle("on", false);
     sound.rush(Math.sin(Math.PI * t));
+    if (t > 0.55) sound.score(next.day, 0);
     if (t >= 1) {
       here.stage.leave();
       show.next = null;
@@ -151,6 +164,8 @@ function tick(dt, draw = true) {
     world.applyLight(here.stage.light);
     world.view(here.stage.pose(Math.min(here.seconds, here.length), here.length), dt);
     sound.rush(0.45 * (1 - pace));
+    sound.slow(world.stop > 0 ? 1 : pace);
+    sound.score(here.day, here.seconds);
   }
   if (done && here.day === days.at(-1) && !show.ended) {
     show.ended = true;
@@ -183,15 +198,17 @@ addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft") jump(-1);
   if (e.key === " " && show.started) hold();
 });
-const SHARP = [0.6, 0.75, 0.9, 1, 1.25, 1.5, 1.75].filter((r) => r <= Math.min(devicePixelRatio, 1.75) || r <= 1);
+const SHARP = [0.6, 0.75, 0.9, 1, 1.25, 1.5, 1.75].filter((r) => r <= Math.min(devicePixelRatio, quality.sharpest) || r <= 1);
 let pace = 0.025, held = 0, sharp = SHARP.length - 1;
 function steady(gap) {
   if (gap > 0.4 || !show.started || show.paused) return;
   pace += (gap - pace) * 0.05;
   if ((held += gap) < 1.6) return;
   const next = pace > 0.034 ? sharp - 1 : pace < 0.0185 ? sharp + 1 : sharp;
-  if (!SHARP[next] || next === sharp) return;
+  if (next === sharp) return;
   held = 0;
+  if (next < 0) return void easier();
+  if (!SHARP[next]) return;
   sharp = next;
   renderer.setPixelRatio(SHARP[sharp]);
 }
@@ -204,24 +221,51 @@ renderer.setAnimationLoop((now) => {
   if (!show.paused && show.started) tick(dt);
 });
 
+const NAME = "Kurukshetra", LETTER = 0.2, HUSH = 1.1;
+$("name").append(...[...NAME].map((letter, i) => Object.assign(document.createElement("span"), { textContent: letter, style: `animation-delay: ${HUSH + i * LETTER}s`, ariaHidden: "true" })));
+const written = new Promise((r) => setTimeout(r, (HUSH + NAME.length * LETTER + 2) * 1000));
 const first = days.includes(+location.hash.slice(1)) ? +location.hash.slice(1) : days[0];
-go(first).then(() => ($("begin").disabled = false));
-$("begin").addEventListener("click", async () => {
-  $("begin").disabled = true;
-  document.documentElement.requestFullscreen?.().catch(() => {});
-  sound.start();
-  if (show.ended) await go(days[0]);
+
+function roll() {
   Object.assign(show, { started: true, ended: false });
   $("cover").classList.add("gone");
   document.body.classList.add("playing");
   title(show.here);
+}
+
+function listen() {
+  $("hint").classList.toggle("on", sound.silent && !show.paused);
+}
+
+let tapped = false;
+async function touched() {
+  if ((tapped && !sound.silent) || show.paused) return;
+  tapped = true;
+  document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => small && screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {});
+  await sound.wake();
+  listen();
+}
+for (const kind of ["pointerup", "touchend", "keydown"]) addEventListener(kind, touched);
+document.addEventListener("visibilitychange", () => show.started && !show.paused && !sound.silent === document.hidden && sound.pause(document.hidden));
+
+sound.start();
+setTimeout(listen, 900);
+await Promise.all([go(first), written]);
+roll();
+prepareElephant(THREE);
+
+$("again").addEventListener("click", async () => {
+  $("again").disabled = true;
+  await go(days[0]);
+  $("again").disabled = false;
+  document.body.classList.remove("ended");
+  roll();
 });
 
 function finish() {
-  $("begin").disabled = false;
-  $("note").textContent = "Where there is dharma, there is victory.";
-  $("begin").textContent = "Watch again";
   $("speech").classList.remove("on");
   $("cover").classList.remove("gone");
+  document.body.classList.add("ended");
   document.body.classList.remove("playing");
+  $("again").focus({ preventScroll: true });
 }

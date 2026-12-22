@@ -11,7 +11,7 @@ So every scene must
 
 **Placement.** You build around the local origin exactly as described below, camera on the +Z side, armies behind at -Z. Your scene is then set down somewhere on the big field, turned any way. Therefore: positions you give or get (`hero.at`, `camera_path`, puffs, props) are always local to `stage.root`; convert world positions with `stage.local(vector)`; never touch `stage.scene`, `stage.sun`, `stage.sky`, `stage.ground`, `stage.camera` or `scene.fog`; for light use `stage.mood(name, changes, seconds)`, which can be called again during the scene and blends over that time. Keep everything within 45 m of the origin and leave x -6..6, z 8..30 free of solid things so the camera can enter.
 
-One file per day: `days/scenes/dayNN.js` (two digits). Page: `http://localhost:5180/days.html#N`. Copy the shape of `day17.js`.
+One file per day: `days/scenes/dayNN.js` (two digits). Page: `http://localhost:5180/#N`. Copy the shape of `day17.js`.
 
 ```js
 export default { title, line, mood, length /* seconds, 12-18 */, async build(stage) {}, update(seconds, dt, stage) {} };

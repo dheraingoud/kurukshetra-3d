@@ -98,6 +98,7 @@ export default {
       shine = 1;
       flash.position.copy(spot); light.position.copy(spot);
       sparks.burst(spot, 320 * force, 5.5 * force, [0.3, 0.9, 0.2]);
+      stage.sound("clang", spot, 1.3 * force);
       stage.blast({ at: spot.toArray(), size: 0.9 * force, kind: "gold" });
       stage.blast({ at: [spot.x, 0.1, spot.z], size: 0.6 * force, kind: "dust" });
       stage.shake(0.9 * force);

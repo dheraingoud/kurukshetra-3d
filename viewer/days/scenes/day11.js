@@ -31,7 +31,7 @@ export default {
     king.root.add(mace);
     const rival = await stage.chariot({ owner: "arjuna", driver: "krishna", turn: -2.09 }), arjuna = (await stage.hero("arjuna", { parent: rival.archer, clip: "ride" })).element("lightning").feel("resolve");
 
-    const banners = [[-14, 1.5, 6.4, "#9c1f1a"], [9, -9.5, 6.2, "#c77a1c"], [-3, -12.5, 7, "#9c1f1a"], [3.4, -12, 7.2, "#7c1c3c"], [-11, -13, 6.6, "#7c1c3c"], [13, -12.5, 6.6, "#9c1f1a"], [-8.6, 9.6, 4.8, "#c77a1c"]].map(([x, z, height, color]) => {
+    const banners = [[-14, 1.5, 6.4, "#9c1f1a"], [9, -9.5, 6.2, "#c77a1c"], [-3, -12.5, 7, "#9c1f1a"], [3.4, -12, 7.2, "#7c1c3c"], [-11, -13, 6.6, "#7c1c3c"], [9.5, -12.8, 6.6, "#9c1f1a"], [-8.6, 9.6, 4.8, "#c77a1c"]].map(([x, z, height, color]) => {
       const banner = createBanner(THREE, { cloth: color, height });
       banner.pole.position.set(x, 0, z);
       banner.pole.rotation.set((Math.random() - 0.5) * 0.06, -0.15, (Math.random() - 0.5) * 0.06);
@@ -39,7 +39,7 @@ export default {
       return banner;
     });
     const host = [
-      stage.army({ x: 2, z: -14, cols: 24, rows: 6, cloth: "#a3231d", flags: 8 }),
+      stage.army({ x: -2, z: -14, cols: 22, rows: 6, cloth: "#a3231d", flags: 8 }),
       stage.army({ x: -20, z: -1, cols: 13, rows: 6, turn: 1.35, cloth: "#c9a05a", flags: 4 }),
       stage.army({ x: -13, z: 8.5, cols: 5, rows: 3, turn: 2.2, cloth: "#a3231d", flags: 1 }),
       stage.army({ x: 14, z: 15, cols: 9, rows: 4, turn: 2.9, cloth: "#a3231d", foe: "#3b5f9a", flags: 2, mode: "fight" }),

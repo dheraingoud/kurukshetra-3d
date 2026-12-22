@@ -1,5 +1,6 @@
 // The foot soldiers: Arjuna's body in two light versions, drawn by the hundred with real walking, guarding, cheering and fighting poses.
 // const soldiers = await loadSoldiers(); soldiers.crowd(men) -> { mesh, clip(name), update(dt, camera) }; a man is { x, z, turn, size, dye, kit }.
+import { quality } from "./device.js";
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -133,14 +134,15 @@ export async function loadSoldiers() {
     let wait = 0;
 
     function sort(camera) {
+      const near = NEAR * quality.near;
       root.updateWorldMatrix(true, false);
       root.worldToLocal(eye.copy(camera.position));
       camera.getWorldDirection(gaze).applyQuaternion(root.getWorldQuaternion(back).invert());
       const used = { near: 0, far: 0 }, edge = Math.cos(Math.min(1.5, Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.hypot(1, camera.aspect)) + 0.4));
       spots.forEach((matrix, i) => {
         const away = spot.setFromMatrixPosition(matrix).sub(eye).length();
-        if (away > 6 && spot.dot(gaze) < away * edge) return;
-        const name = away < NEAR ? "near" : "far", mesh = layers[name], k = used[name]++;
+        if (away > 6 && (spot.dot(gaze) < away * edge || (i * 0.618034) % 1 > quality.crowd)) return;
+        const name = away < near ? "near" : "far", mesh = layers[name], k = used[name]++;
         mesh.setMatrixAt(k, matrix);
         mesh.geometry.attributes.look.setXYZW(k, ...looks[i].look);
         mesh.geometry.attributes.dye.setXYZ(k, ...looks[i].dye);

@@ -91,7 +91,18 @@ export function hangShawl(THREE, hero) {
   };
 }
 
-const LATE = 6.2, RUN = 24, BRAKE = 6.6, STRIDE = 0.8, FROM = [6.5, -2.5], TO = [0.6, 0.2], LEAP = 4.7, LAND = 5.6, HALT = 11.2;
+const LATE = 6.2, RUN = 24, BRAKE = 6.6, FROM = [6.5, -2.5], TO = [0.6, 0.2], LEAP = 4.7, LAND = 5.6, GO = 6.05, HALT = 11.2;
+
+const cruise = (k, ramp) => (k < ramp ? (k * k) / (2 * ramp) : k > 1 - ramp ? 1 - ramp - ((1 - k) * (1 - k)) / (2 * ramp) : k - ramp / 2) / (1 - ramp);
+
+function footfall(THREE, cycles, step, far, lead) {
+  const { smoothstep, clamp, lerp } = THREE.MathUtils, n = Math.floor(cycles), f = cycles - n, land = (i) => clamp((2 * i - lead) * step, 0, far);
+  const from = land(n), to = land(n + 1), size = Math.min(1, (to - from) / step), push = 0.95 * smoothstep(f, 0.36, 0.62) * size;
+  if (f < 0.62) return { along: from + 0.13 * (1 - Math.cos(push)), up: 0.13 * Math.sin(push), pitch: push - 0.24 * (1 - smoothstep(f, 0, 0.1)) * Math.min(1, (from - land(n - 1)) / step), down: true };
+  const k = (f - 0.62) / 0.38, go = smoothstep(k, -0.15, 1.05);
+  return { along: lerp(from + 0.054 * size, to, go), up: lerp(0.106, 0, smoothstep(k, 0, 0.9)) * size + 0.05 * Math.sin(Math.PI * k) * size, pitch: size * lerp(0.95, -0.24, smoothstep(k, 0, 0.75)), down: false };
+}
+
 const AIR = [
   { t: 0, wrist: [-0.27, 1.78, 0.2], lean: 0.02, head: 0.02, arm: [0.3, 1.02, 0.12] },
   { t: 6.4, wrist: [-0.25, 1.9, 0.08], lean: 0.1, head: -0.04, arm: [0.36, 1.05, -0.12] },
@@ -105,7 +116,7 @@ export default {
   line: "He had sworn to carry no weapon. For Arjuna he broke his word, and Bhishma smiled.",
   mood: "noon",
   length: 27.4,
-  cues: [7.4, 19],
+  cues: [6.75, 19],
   frames: [{ size: "bust", side: 0.6 }, { size: "bust", side: 0.6 }],
   async build(stage) {
     const { THREE, root } = stage, { smoothstep, lerp } = THREE.MathUtils;
@@ -130,35 +141,40 @@ export default {
     krishna.element("gold");
     const chakra = createChakra(THREE);
     root.add(chakra.root);
-    const steps = far / STRIDE, spot = new THREE.Vector3();
-    let clock = 0;
+    const step = far / 9, spot = new THREE.Vector3(), leg = 0.985 * (krishna.bones.shin_L.getWorldPosition(new THREE.Vector3()).distanceTo(krishna.bones.thigh_L.getWorldPosition(new THREE.Vector3())) + krishna.bones.foot_L.getWorldPosition(new THREE.Vector3()).distanceTo(krishna.bones.shin_L.getWorldPosition(new THREE.Vector3())));
+    const joint = krishna.root.worldToLocal(krishna.bones.thigh_L.getWorldPosition(new THREE.Vector3())).y;
+    let clock = 0, height = -0.03;
     stage.each((dt, seconds) => {
       clock += dt;
-      const now = seconds - LATE, p = follow(THREE, AIR, now), k = THREE.MathUtils.clamp((now - LAND - 0.1) / (HALT - LAND - 0.1), 0, 1), gone = far * lerp(k, smoothstep(k, 0, 1), 0.6), phase = gone / STRIDE, moving = Math.min(1, Math.min(k, 1 - k) * 12);
-      krishna.root.position.copy(start).addScaledVector(way, gone).setY(-0.075 - 0.025 * Math.cos(phase * Math.PI * 2) * moving + Math.sin(clock * 1.7) * 0.004 - 0.2 * Math.exp(-(((now - LAND - 0.08) / 0.18) ** 2)));
+      const now = seconds - LATE, p = follow(THREE, AIR, now), long = HALT - GO, k = THREE.MathUtils.clamp((now - GO) / long, 0, 1), gone = far * cruise(k, 0.09), phase = gone / step + 0.6 + 0.9 * smoothstep(now, HALT - 0.1, HALT + 0.45), moving = smoothstep(now, GO, GO + 0.3) * (1 - smoothstep(now, HALT - 0.2, HALT + 0.3));
+      const off = smoothstep(now, GO - 0.25, GO + 0.2), feet = [["L", 0, 1], ["R", 1, -1]].map(([name, lead, out]) => {
+        const f = footfall(THREE, (phase + lead) / 2, step, far, lead);
+        return { name, out, along: f.along * off, up: f.up * off, pitch: f.pitch * off, down: f.down };
+      });
+      const planted = feet.filter((f) => f.down).map((f) => 0.09 + f.up + Math.sqrt(Math.max(0.1, leg ** 2 - (f.along - gone) ** 2)));
+      const swing = Math.cos(phase * Math.PI) * moving, dip = 0.13 * Math.exp(-(((now - LAND - 0.12) / 0.16) ** 2));
+      height += (Math.min(...planted) - joint - height) * (1 - Math.exp(-dt * 11));
+      krishna.root.position.copy(start).addScaledVector(way, gone).addScaledVector(side, -0.022 * Math.sin(phase * Math.PI) * moving).setY(height - dip + Math.sin(clock * 1.7) * 0.003);
       const air = smoothstep(now, LEAP, LAND), aloft = air < 1, tuck = Math.sin(Math.PI * air);
       if (aloft) {
         const seat = root.worldToLocal(cars[1].seat.getWorldPosition(new THREE.Vector3()));
-        krishna.root.position.copy(seat).lerp(start, air).setY(lerp(seat.y, -0.075, air * air) + 0.75 * tuck);
+        krishna.root.position.copy(seat).lerp(start, air).setY(lerp(seat.y, height, air * air) + 0.75 * tuck);
       }
       krishna.root.rotation.y = lerp(race[1][2], turn, air);
-      const roll = Math.sin(phase * Math.PI) * moving;
-      krishna.bend("hips", 0, -0.1 * roll, 0.02 * roll).bend("spine", p.lean, 0.12 * roll, 0).bend("chest", p.lean * 0.4, 0.1 + 0.08 * roll, 0).bend("neck", -p.lean * 0.6, 0, 0).bend("head", p.head - p.lean * 0.6, 0.05, 0);
+      krishna.bend("hips", 0.03 * moving, -0.13 * swing, 0.03 * Math.sin(phase * Math.PI) * moving).bend("spine", p.lean, 0.13 * swing, 0).bend("chest", p.lean * 0.4, 0.06 + 0.1 * swing, 0).bend("neck", -p.lean * 0.6, 0, 0).bend("head", p.head - p.lean * 0.6, 0.05, 0);
       krishna.root.updateWorldMatrix(true, true);
-      for (const [name, lead, out] of [["L", 0, 1], ["R", 1, -1]]) {
-        const u = (Math.min(phase, steps) + lead) / 2, n = Math.floor(u), f = u - n, s = smoothstep(f, 0.56, 1);
-        const ahead = (2 * (n + s) - lead + 0.56) * STRIDE, lift = f > 0.56 ? Math.sin(((f - 0.56) / 0.44) * Math.PI) : 0;
-        spot.copy(start).addScaledVector(way, ahead).addScaledVector(side, out * 0.1).setY(0.09 + 0.13 * lift);
+      for (const { name, out, along, up, pitch } of feet) {
+        spot.copy(start).addScaledVector(way, along).addScaledVector(side, out * 0.085).setY(0.09 + up);
         krishna.root.worldToLocal(root.localToWorld(spot));
         if (aloft) spot.set(out * 0.12, 0.09 + (out > 0 ? 0.4 : 0.16) * tuck, 0.05 + (out > 0 ? 0.3 : -0.25) * tuck);
-        pose.step(name, spot, out * 0.12, new THREE.Vector3(out * 0.12, 0, 1), aloft ? 0.35 * tuck : f > 0.4 && f < 0.75 ? 0.6 * Math.sin(((f - 0.4) / 0.35) * Math.PI) : f >= 0.85 ? -0.25 * Math.sin(((f - 0.85) / 0.15) * Math.PI) : 0);
+        pose.step(name, spot, out * 0.12, new THREE.Vector3(out * 0.08, 0, 1), aloft ? 0.35 * tuck : pitch);
       }
       pose.keep();
       pose.palm("R", new THREE.Vector3(...p.wrist), new THREE.Vector3(0.05, 1, 0.05), new THREE.Vector3(1, 0, 0.15), new THREE.Vector3(-1, -0.4, 0.25), 1);
       ["index1_R", "index2_R", "index3_R"].forEach((b) => krishna.bones[b].quaternion.identity());
       pose.ease(smoothstep(now, 3.3, 4.5));
       hang();
-      pose.palm("L", new THREE.Vector3(p.arm[0], p.arm[1], p.arm[2] - 0.16 * roll), new THREE.Vector3(0.15, -0.75, 0.65), new THREE.Vector3(-0.6, 0.2, 0.6), new THREE.Vector3(0.7, -0.2, -0.8), 0.6);
+      pose.palm("L", new THREE.Vector3(p.arm[0], p.arm[1], p.arm[2] - 0.24 * swing), new THREE.Vector3(0.15, -0.75, 0.65), new THREE.Vector3(-0.6, 0.2, 0.6), new THREE.Vector3(0.7, -0.2, -0.8), 0.6);
       krishna.root.updateWorldMatrix(true, true);
       chakra.root.position.copy(krishna.at("index3_R")).add(spot.set(0, 0.075, 0));
       chakra.root.rotation.set(0.52 + 0.04 * Math.sin(clock * 2.1), 0, 0.1 + 0.05 * Math.sin(clock * 1.6));

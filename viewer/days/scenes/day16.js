@@ -198,6 +198,7 @@ export default {
       if (now > STRIKE && !struck) {
         struck = true;
         const at = stage.local(mace.localToWorld(vec([0, mace.userData.head, 0])));
+        stage.sound("clang", at, 1.2);
         stage.blast({ at: at.toArray(), size: 1.5, kind: "fire" });
         stage.blast({ at: [at.x, 0.1, at.z + 0.6], size: 1.5, kind: "dust" });
         flakes.burst(at, 260, 6, [-0.6, 0.5, 0.3]);

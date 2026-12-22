@@ -1,5 +1,5 @@
 // Elemental arrows: blue lightning, flowing water, fire or gold astra light that wakes as the fingers touch an arrow, grows with the draw and chases the shot.
-// createArrowEffect(scene, archer, kind) returns update(dt, clip, seconds), driven by the "arrow" bone and clip time; fire also burns along the bow.
+// createArrowEffect(scene, archer, kind, { flies, onLoose }) returns update(dt, clip, seconds); with flies off the scene's own arrow takes over at release, wearing createWake(scene, kind).
 import * as THREE from "three";
 
 const FPS = 30;
@@ -90,7 +90,7 @@ const RIBBON = (kind) => `
     vec4 here = viewMatrix * vec4(path(along), 1.0);
     vec4 next = viewMatrix * vec4(path(along + 0.012), 1.0);
     vec2 run = normalize(next.xy - here.xy + vec2(1e-5));
-    here.xy += vec2(-run.y, run.x) * edge * uWide * (0.55 + 0.45 * uPower) * ${THICK[kind]};
+    here.xy += vec2(-run.y, run.x) * edge * uWide * (0.55 + 0.45 * uPower) * ${THICK[kind]} * smoothstep(0.1, 1.6 + 2.4 * uTrail, -here.z);
     vAlong = along; vEdge = edge; vId = id;
     gl_Position = projectionMatrix * here;
   }`;
@@ -220,7 +220,24 @@ function halo(color) {
   return new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
 }
 
-export function createArrowEffect(scene, archer, kind) {
+export function createWake(scene, kind) {
+  const spec = KINDS[kind], trail = ribbons(kind, kind === "water" ? 5 : 4, 160), wrap = ribbons(kind, spec.strands, 72), glow = halo(spec.glow), u = trail.material.uniforms, w = wrap.material.uniforms;
+  scene.add(trail, wrap, glow);
+  let time = 0, level = 0;
+  return function update(dt, start, tail, tip, flying) {
+    time += dt;
+    level = flying ? 1 : level * Math.exp(-dt / spec.fade);
+    trail.visible = level > 0.01;
+    wrap.visible = glow.visible = flying;
+    if (!trail.visible) return;
+    if (flying) u.uTail.value.copy(start).sub(tail).clampLength(0, 7).add(tail), u.uTip.value.copy(tail), w.uTail.value.copy(tail), w.uTip.value.copy(tip), glow.position.copy(tip);
+    for (const [name, value] of Object.entries({ uTime: time, uPower: 1, uLevel: level, uWide: spec.trailWide * 0.55, uSpread: 0.9, uTurns: Math.max(1, u.uTail.value.distanceTo(u.uTip.value) / 2.2), uTrail: 1 })) u[name].value = value;
+    for (const [name, value] of Object.entries({ uTime: time, uPower: 1, uLevel: level, uWide: spec.wide * 1.3, uSpread: 1.3, uTurns: 1, uTrail: 0 })) w[name].value = value;
+    glow.scale.setScalar(0.5 + 0.1 * Math.sin(time * 31));
+  };
+}
+
+export function createArrowEffect(scene, archer, kind, { flies = true, onLoose } = {}) {
   const spec = KINDS[kind];
   let bone = null, bow = null;
   archer.traverse((o) => o.isBone && /^arrow(_\d+)?$/.test(o.name) && (bone = o));
@@ -238,7 +255,8 @@ export function createArrowEffect(scene, archer, kind) {
   const spot = new THREE.Vector3(), push = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3();
   const anchors = new Array(spec.drops).fill(null);
   let time = 0, level = 0, trailing = 0, owed = 0, cursor = 0, before = 0, burning = 0;
-  const ember = new THREE.PointLight(spec.light, 0, 3, 1.6), last = new THREE.Vector3();
+  const ember = new THREE.PointLight(spec.light, 0, 3, 1.6), last = new THREE.Vector3(), full = new THREE.Vector3();
+  let gone = false;
   if (spec.bow) group.add(ember);
 
   function spawn(at, velocity, anchor = null) {
@@ -282,29 +300,33 @@ export function createArrowEffect(scene, archer, kind) {
     const shooting = clip === "shoot";
     const { smoothstep } = THREE.MathUtils;
     time += dt;
+    if (gone && bone.scale.x === 1e-4) bone.scale.copy(full);
     bone.updateWorldMatrix(true, false);
     bone.matrixWorld.decompose(tail, turn, size);
     line.set(0, 1, 0).applyQuaternion(turn);
     tip.copy(tail).addScaledVector(line, LENGTH);
-    const awake = clip === "aim" || (shooting && frame >= TOUCH[0] && frame < GONE);
+    const leaves = flies ? GONE : LOOSE, awake = clip === "aim" || (shooting && frame >= TOUCH[0] && frame < leaves);
     const goal = clip === "aim" ? 1 : awake ? smoothstep(frame, ...TOUCH) : 0;
-    level = awake ? THREE.MathUtils.lerp(level, goal, 1 - Math.exp(-dt * 14)) : shooting && frame >= GONE ? 0 : level * Math.exp(-dt * 9);
+    level = awake ? THREE.MathUtils.lerp(level, goal, 1 - Math.exp(-dt * 14)) : shooting && frame >= leaves ? 0 : level * Math.exp(-dt * 9);
     const power = clip === "aim" ? 1 : smoothstep(frame, ...DRAWN) * 0.7 + 0.3 * goal;
     const flying = shooting && frame >= LOOSE && frame < GONE;
     if (shooting && frame >= TOUCH[0] && before < TOUCH[0]) burst(tail, 80, spec.burst[0]);
     if (flying && before < LOOSE) {
       start.copy(tail).addScaledVector(line, 0.2);
       burst(tip, 70, spec.burst[1]);
+      onLoose?.();
       last.copy(tail);
     }
-    if (flying) {
+    if (flying && flies) {
       end.copy(tail);
       for (let i = 0; spec.bow && i < 14; i++) spawn(spot.lerpVectors(last, tail, i / 14), push.randomDirection().multiplyScalar(0.3));
       last.copy(tail);
     }
-    if (shooting && before < GONE && frame >= GONE && before > LOOSE) burst(end, 90, 3);
-    trailing = flying ? 1 : trailing * Math.exp(-dt / spec.fade);
+    if (flies && shooting && before < GONE && frame >= GONE && before > LOOSE) burst(end, 90, 3);
+    trailing = flying && flies ? 1 : trailing * Math.exp(-dt / spec.fade);
     before = shooting ? frame : 0;
+    gone = flying && !flies;
+    if (gone) full.copy(bone.scale), bone.scale.setScalar(1e-4);
 
     const nocked = clip === "aim" ? 1 : smoothstep(frame, ...NOCKED);
     const spread = THREE.MathUtils.lerp(kind === "water" ? 4 : 1.7, 1, nocked);

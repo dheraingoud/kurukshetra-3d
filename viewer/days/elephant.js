@@ -65,14 +65,16 @@ function slopeAt(x, y, z) {
   return g.map((c) => c / n);
 }
 
-function bodyGeometry(T) {
+function* bodySteps(T) {
   const cell = 0.042, nx = 54, ny = 92, nz = 122, ox = -cell * (nx - 1) / 2, oy = -0.06, oz = -2, field = new Float32Array(nx * ny * nz);
   const id = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx / 2; i++) {
-    field[id(i, j, k)] = field[id(nx - 1 - i, j, k)] = skinAt(ox + i * cell, oy + j * cell, oz + k * cell);
+  for (let k = 0; k < nz; k++) {
+    yield;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx / 2; i++) field[id(i, j, k)] = field[id(nx - 1 - i, j, k)] = skinAt(ox + i * cell, oy + j * cell, oz + k * cell);
   }
   const place = [], normal = [], faces = [], bones = [], weights = [], seat = new Int32Array(field.length).fill(-1);
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    if (!i && j % 23 === 0) yield;
     let hits = 0, sx = 0, sy = 0, sz = 0;
     const cross = (a, b, c, d, e, f) => {
       const p = field[id(i + a, j + b, k + c)], q = field[id(i + d, j + e, k + f)];
@@ -309,7 +311,27 @@ function howdahParts(T) {
   return { gold: flat(gold), wood: flat(wood), cloth: flat(cloth) };
 }
 
-let shared = null;
+let shared = null, steps = null, body = null;
+
+function bodyGeometry(T) {
+  steps ??= bodySteps(T);
+  while (!body) {
+    const { value, done } = steps.next();
+    if (done) body = value;
+  }
+  return body;
+}
+
+export async function prepareElephant(T) {
+  steps ??= bodySteps(T);
+  while (!body) {
+    await new Promise((r) => setTimeout(r, 12));
+    for (const end = performance.now() + 5; !body && performance.now() < end;) {
+      const { value, done } = steps.next();
+      if (done) body = value;
+    }
+  }
+}
 
 function build(T) {
   const { geometry: saddle, hems } = saddleCloth(T), howdah = howdahParts(T), tassels = [], bell = new T.LatheGeometry([[0.004, 0.05], [0.022, 0.03], [0.03, 0], [0.014, -0.02], [0.034, -0.1], [0.026, -0.12]].map(([x, y]) => new T.Vector2(x, y)), 8);
