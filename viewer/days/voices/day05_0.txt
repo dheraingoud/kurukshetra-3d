@@ -1,0 +1,1 @@
+["narrator", "awe", "\u0936\u0930\u0948\u0930\u093e\u091a\u094d\u091b\u093e\u0926\u093f\u0924\u0902 \u0928\u092d\u0903\u0964", "ml-IN-MidhunNeural", -16, -16]

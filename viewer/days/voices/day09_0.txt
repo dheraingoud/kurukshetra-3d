@@ -1,0 +1,1 @@
+["krishna", "fury", "\u0905\u0939\u092e\u0947\u0935 \u092d\u0940\u0937\u094d\u092e\u0902 \u0939\u0928\u094d\u092e\u093f!", "kn-IN-GaganNeural", -8, -18]

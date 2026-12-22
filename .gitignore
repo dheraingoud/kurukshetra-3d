@@ -1,0 +1,13 @@
+.env*
+.claude
+node_modules
+dist
+.vercel
+__pycache__
+*.blend
+*.blend1
+*.raw.glb
+*.tmp.glb
+*_shape.glb
+*_head.glb
+/models/*/textures

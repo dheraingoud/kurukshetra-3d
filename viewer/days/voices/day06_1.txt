@@ -1,0 +1,1 @@
+["krishna", "calm", "\u092f\u0924\u094b \u0927\u0930\u094d\u092e\u0938\u094d\u0924\u0924\u094b \u091c\u092f\u0903\u0964", "kn-IN-GaganNeural", -8, -18]

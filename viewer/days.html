@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurukshetra: 18 Days</title>
+<meta name="description" content="Eighteen days of the Mahabharata war as one continuous film in your browser, spoken in Sanskrit with English captions.">
+<meta name="theme-color" content="#0d0a08">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0d0a08; color: #f3e3c2; font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  canvas { display: block; }
+  #words { position: fixed; left: 5vw; bottom: 17vh; max-width: min(600px, 90vw); text-shadow: 0 2px 16px #000d, 0 0 3px #000a; pointer-events: none; opacity: 0; }
+  #words.on { animation: words 6.5s ease both; }
+  @keyframes words { 0% { opacity: 0; transform: translateY(14px); } 14%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  #day { color: #f0c469; font-size: 19px; }
+  #title { font-size: clamp(30px, 5vw, 64px); font-weight: 400; line-height: 1.05; margin: 4px 0 12px; text-wrap: balance; }
+  #line { font-size: clamp(15px, 1.5vw, 20px); line-height: 1.45; }
+  #speech { position: fixed; left: 50%; bottom: 9.5vh; transform: translateX(-50%); width: min(820px, 88vw); text-align: center; font-size: clamp(18px, 2vw, 27px); line-height: 1.35; text-shadow: 0 1px 4px #000, 0 0 18px #000c; opacity: 0; transition: opacity 0.35s; pointer-events: none; text-wrap: balance; }
+  #speech.on { opacity: 1; }
+  #speech b { display: block; font-weight: 400; font-size: 0.68em; color: #f0c469; }
+  .bar { position: fixed; left: 0; right: 0; height: 6.5vh; background: #000; pointer-events: none; }
+  .bar.top { top: 0; } .bar.low { bottom: 0; }
+  .playing { cursor: none; }
+  button { font: inherit; font-size: 15px; color: inherit; background: #2a1c12dd; border: 1px solid #a07b3f66; border-radius: 4px; min-height: 40px; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+  button:hover { background: #4a2f1a; }
+  button:focus-visible { outline: 2px solid #ffd98a; outline-offset: 2px; }
+  #veil { position: fixed; inset: 0; background: #0d0a08; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+  #veil.on { opacity: 1; }
+  #cover { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; background: radial-gradient(#0d0a0899, #0d0a08ee); transition: opacity 1.2s; padding: 5vw; }
+  #cover h2 { font-weight: 400; font-size: clamp(44px, 9vw, 120px); line-height: 1; }
+  #cover p { font-size: clamp(16px, 1.8vw, 22px); max-width: 32em; line-height: 1.5; }
+  #cover button { font-size: 19px; min-height: 54px; padding: 0 34px; background: #b3812f; color: #1a0f06; border-color: #ffd98a; }
+  #cover button:disabled { opacity: 0.5; cursor: wait; }
+  #cover.gone { opacity: 0; pointer-events: none; }
+  @media (max-width: 700px) { #words { bottom: 24vh; } #speech { bottom: 15vh; } }
+  @media (prefers-reduced-motion: reduce) { #words.on { animation-duration: 6.5s; animation-timing-function: linear; } }
+</style>
+</head>
+<body>
+<div class="bar top"></div><div class="bar low"></div>
+<div id="words"><p id="day"></p><h1 id="title"></h1><p id="line"></p></div>
+<p id="speech" aria-live="polite"></p>
+<div id="veil" class="on"></div>
+<div id="cover"><h2>Kurukshetra</h2><p id="note">Eighteen days. One battlefield. Sound on.</p><button id="begin" disabled>Begin</button></div>
+<script type="module" src="./days/main.js"></script>
+</body>
+</html>

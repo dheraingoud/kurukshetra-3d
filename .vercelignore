@@ -1,0 +1,17 @@
+# Only the film is uploaded: the page code and the finished models. Everything else, .env included, stays on this computer.
+/*
+!/vercel.json
+!/viewer
+!/models
+.env*
+node_modules
+dist
+/viewer/days/voices/*.py
+/viewer/days/voices/*.txt
+/models/*/*
+!/models/*/*.glb
+!/models/soldier/soldier.webp
+*.raw.glb
+*.tmp.glb
+*_shape.glb
+*_head.glb

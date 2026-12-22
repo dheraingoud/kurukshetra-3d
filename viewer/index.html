@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kurukshetra asset viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #c39a6b; font: 15px/1.4 Georgia, serif; }
+      nav { position: fixed; inset: auto 0 20px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+      button { font: inherit; color: #f6e6c4; background: #3a1a14e6; border: 1px solid #b98a45; border-radius: 4px; padding: 9px 18px; cursor: pointer; }
+      button:hover { background: #5a261b; }
+      button[aria-pressed="true"] { background: #8a1f2b; border-color: #f0c878; }
+      button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      p { position: fixed; top: 12px; left: 16px; margin: 0; color: #2c1610; }
+    </style>
+  </head>
+  <body>
+    <p id="info">Loading Arjuna…</p>
+    <nav></nav>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
